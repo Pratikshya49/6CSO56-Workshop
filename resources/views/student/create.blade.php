@@ -1,12 +1,16 @@
-<x-layouts.app title="Create Student">
-    <h1>Create Student</h1>
+@extends('layouts.app')
 
-    <form action="{{ route('students.store') }}" method="POST">
-        @csrf
+@section('title', 'Create Student')
 
-        <x-students.form :student="new \App\Models\Student()" />
+@section('content')
+<h1>Create Student</h1>
 
-        <button type="submit" class="btn">Create Student</button>
-        <a href="{{ route('students.index') }}">Cancel</a>
-    </form>
-</x-layouts.app>
+<form action="{{ route('students.store') }}" method="POST">
+    @csrf
+
+    @include('student._form')
+
+    <button type="submit" class="btn">Create Student</button>
+    <a href="{{ route('students.index') }}">Cancel</a>
+</form>
+@endsection
