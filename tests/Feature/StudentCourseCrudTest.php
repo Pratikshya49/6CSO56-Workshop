@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -13,7 +14,9 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_view_student_list(): void
     {
-        $response = $this->get('/students');
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get('/students');
         $response->assertStatus(200);
         $response->assertSee('Students');
         $response->assertSee('No students found.');
@@ -21,7 +24,9 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_create_student(): void
     {
-        $response = $this->post('/students', [
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/students', [
             'name'          => 'John Doe',
             'email'         => 'john@example.com',
             'phone'         => '1234567890',
@@ -39,12 +44,15 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_student_validation(): void
     {
-        $response = $this->post('/students', []);
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/students', []);
         $response->assertSessionHasErrors(['name', 'email', 'phone']);
     }
 
     public function test_can_view_student_detail(): void
     {
+        $user = User::factory()->create();
         $student = Student::create([
             'name'          => 'Jane Doe',
             'email'         => 'jane@example.com',
@@ -53,7 +61,7 @@ class StudentCourseCrudTest extends TestCase
             'date_of_birth' => '1998-05-15',
         ]);
 
-        $response = $this->get("/students/{$student->id}");
+        $response = $this->actingAs($user)->get("/students/{$student->id}");
         $response->assertStatus(200);
         $response->assertSee('Jane Doe');
         $response->assertSee('jane@example.com');
@@ -61,6 +69,7 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_update_student(): void
     {
+        $user = User::factory()->create();
         $student = Student::create([
             'name'          => 'Alice Bob',
             'email'         => 'alice@example.com',
@@ -69,7 +78,7 @@ class StudentCourseCrudTest extends TestCase
             'date_of_birth' => '2001-09-09',
         ]);
 
-        $response = $this->put("/students/{$student->id}", [
+        $response = $this->actingAs($user)->put("/students/{$student->id}", [
             'name'          => 'Alice Smith',
             'email'         => 'alice@example.com',
             'phone'         => '1112223333',
@@ -87,13 +96,14 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_delete_student(): void
     {
+        $user = User::factory()->create();
         $student = Student::create([
             'name'          => 'To Delete',
             'email'         => 'delete@example.com',
             'phone'         => '5555555555',
         ]);
 
-        $response = $this->delete("/students/{$student->id}");
+        $response = $this->actingAs($user)->delete("/students/{$student->id}");
         $response->assertRedirect('/students');
         $this->assertDatabaseMissing('students', [
             'id' => $student->id,
@@ -102,7 +112,9 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_view_course_list(): void
     {
-        $response = $this->get('/courses');
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get('/courses');
         $response->assertStatus(200);
         $response->assertSee('Courses');
         $response->assertSee('No courses found.');
@@ -110,7 +122,9 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_create_course(): void
     {
-        $response = $this->post('/courses', [
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/courses', [
             'name'        => 'Web Development',
             'description' => 'Full stack web development course',
             'duration'    => 12,
@@ -125,18 +139,22 @@ class StudentCourseCrudTest extends TestCase
             'name'       => 'Web Development',
             'difficulty' => 'Medium',
             'duration'   => 12,
+            'user_id'    => $user->id,
         ]);
     }
 
     public function test_course_validation(): void
     {
-        $response = $this->post('/courses', []);
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/courses', []);
         $response->assertSessionHasErrors(['name', 'duration', 'fee', 'difficulty']);
     }
 
     public function test_can_view_course_detail(): void
     {
-        $course = Course::create([
+        $user = User::factory()->create();
+        $course = $user->courses()->create([
             'name'        => 'Data Science',
             'description' => 'Learn Python and ML',
             'duration'    => 16,
@@ -145,7 +163,7 @@ class StudentCourseCrudTest extends TestCase
             'is_active'   => true,
         ]);
 
-        $response = $this->get("/courses/{$course->id}");
+        $response = $this->actingAs($user)->get("/courses/{$course->id}");
         $response->assertStatus(200);
         $response->assertSee('Data Science');
         $response->assertSee('Hard');
@@ -153,7 +171,8 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_update_course(): void
     {
-        $course = Course::create([
+        $user = User::factory()->create();
+        $course = $user->courses()->create([
             'name'        => 'UI/UX Design',
             'description' => 'Figma basics',
             'duration'    => 6,
@@ -162,7 +181,7 @@ class StudentCourseCrudTest extends TestCase
             'is_active'   => true,
         ]);
 
-        $response = $this->put("/courses/{$course->id}", [
+        $response = $this->actingAs($user)->put("/courses/{$course->id}", [
             'name'        => 'Advanced UI/UX Design',
             'description' => 'Figma and prototyping',
             'duration'    => 8,
@@ -181,7 +200,8 @@ class StudentCourseCrudTest extends TestCase
 
     public function test_can_delete_course(): void
     {
-        $course = Course::create([
+        $user = User::factory()->create();
+        $course = $user->courses()->create([
             'name'        => 'To Delete Course',
             'description' => 'Test',
             'duration'    => 4,
@@ -190,7 +210,7 @@ class StudentCourseCrudTest extends TestCase
             'is_active'   => false,
         ]);
 
-        $response = $this->delete("/courses/{$course->id}");
+        $response = $this->actingAs($user)->delete("/courses/{$course->id}");
         $response->assertRedirect('/courses');
         $this->assertDatabaseMissing('courses', [
             'id' => $course->id,
